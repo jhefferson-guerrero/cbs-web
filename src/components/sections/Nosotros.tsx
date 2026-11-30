@@ -1,8 +1,30 @@
-import { useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { motion, useInView, useReducedMotion } from 'motion/react'
 import { cn } from '@/lib/utils'
 import nosotrosPhoto from '@/assets/images/nosotros.webp'
 import nosotrosPhotoAvif from '@/assets/images/nosotros.avif'
+import nosotrosPhoto2 from '@/assets/images/nosotros-2.webp'
+import nosotrosPhoto2Avif from '@/assets/images/nosotros-2.avif'
+
+// Fotos de la columna derecha. Cada una va en dos formatos: AVIF (~250 KB) para los navegadores que lo entienden y WebP
+// (~500 KB) de respaldo para los demás. Se alternan con un fundido cruzado.
+const photos = [
+  {
+    webp: nosotrosPhoto,
+    avif: nosotrosPhotoAvif,
+    alt: 'Cuadrilla de obreros con uniforme naranja colocando con una grúa una losa prefabricada de concreto sobre un canal de drenaje urbano',
+    position: 'object-[55%_50%]',
+  },
+  {
+    webp: nosotrosPhoto2,
+    avif: nosotrosPhoto2Avif,
+    alt: 'Cuadrilla de obreros con uniforme naranja construyendo un canal de drenaje urbano de concreto, con una bomba de concreto al fondo',
+    position: 'object-[65%_50%]',
+  },
+]
+
+// Segundos que se queda cada foto antes de pasar a la otra (cuenta desde que la foto está a la vista).
+const PHOTO_HOLD_MS = 6000
 
 const timeline = [
   { year: '2009', label: 'Fundación de CBS en Brasil', current: false },
@@ -90,6 +112,23 @@ export function Nosotros() {
   const timelineRef = useRef<HTMLDivElement>(null)
   const timelineInView = useInView(timelineRef, { once: true, amount: 0.4 })
 
+  // Cambio de foto: solo corre mientras la foto está a la vista (fuera de pantalla no hay nada que cambiar) y no corre
+  // si el visitante pidió menos movimiento. Si la otra foto aún no terminó de bajar, espera al siguiente turno.
+  const photoRef = useRef<HTMLDivElement>(null)
+  const photoInView = useInView(photoRef, { amount: 0.4 })
+  const photoEls = useRef<(HTMLImageElement | null)[]>([])
+  const [photoIndex, setPhotoIndex] = useState(0)
+  useEffect(() => {
+    if (!photoInView || reduceMotion) return
+    const id = window.setInterval(() => {
+      setPhotoIndex((current) => {
+        const next = (current + 1) % photos.length
+        return photoEls.current[next]?.complete ? next : current
+      })
+    }, PHOTO_HOLD_MS)
+    return () => window.clearInterval(id)
+  }, [photoInView, reduceMotion])
+
   return (
     <section id="nosotros" className="bg-white">
       <div className="grid lg:min-h-[calc(100svh-var(--nav-h))] lg:grid-cols-2">
@@ -151,29 +190,43 @@ export function Nosotros() {
           initial={reduceMotion ? false : 'hidden'}
           whileInView="show"
           viewport={{ once: true, amount: 0.15 }}
+          ref={photoRef}
           className="relative h-full min-h-[360px] overflow-hidden lg:min-h-0"
         >
-          {/* La foto (grúa colocando una losa sobre un canal de drenaje) va centrada: la losa y la cuadrilla ocupan casi todo
-              el ancho. Sin parallax: la foto no se mueve al hacer scroll. */}
+          {/* Las fotos van apiladas y solo cambia cuál se ve (fundido cruzado): la siguiente ya está descargada cuando le
+              toca, sin parpadeo. Sin parallax: la foto no se mueve al hacer scroll. El zoom de entrada va en el contenedor,
+              para que afecte a las dos por igual. `contents` hace que el <picture> no afecte al diseño. */}
           <div className="absolute inset-0 overflow-hidden">
-          {/* Mismos píxeles en dos formatos: AVIF (293 KB) para los navegadores que lo entienden y el WebP (525 KB)
-              de respaldo para los demás. `contents` hace que el <picture> no afecte al diseño. */}
-          <picture className="contents">
-            <source srcSet={nosotrosPhotoAvif} type="image/avif" />
-            <motion.img
-              src={nosotrosPhoto}
-              alt="Cuadrilla de obreros con uniforme naranja colocando con una grúa una losa prefabricada de concreto sobre un canal de drenaje urbano"
-              width={2400}
-              height={1792}
-              loading="lazy"
-              decoding="async"
+            <motion.div
               initial={reduceMotion ? false : { scale: 1.15 }}
               whileInView={{ scale: 1 }}
               viewport={{ once: true, amount: 0.15 }}
               transition={{ duration: 1.1, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
-              className="h-full w-full object-cover object-[55%_50%]"
-            />
-          </picture>
+              className="absolute inset-0"
+            >
+              {photos.map((photo, i) => (
+                <picture key={photo.webp} className="contents">
+                  <source srcSet={photo.avif} type="image/avif" />
+                  <img
+                    ref={(el) => {
+                      photoEls.current[i] = el
+                    }}
+                    src={photo.webp}
+                    alt={i === photoIndex ? photo.alt : ''}
+                    aria-hidden={i === photoIndex ? undefined : true}
+                    width={2400}
+                    height={1792}
+                    loading="lazy"
+                    decoding="async"
+                    className={cn(
+                      'absolute inset-0 h-full w-full object-cover transition-opacity duration-[1400ms] ease-in-out motion-reduce:transition-none',
+                      photo.position,
+                      i === photoIndex ? 'opacity-100' : 'opacity-0',
+                    )}
+                  />
+                </picture>
+              ))}
+            </motion.div>
           </div>
           <motion.span
             aria-hidden="true"
