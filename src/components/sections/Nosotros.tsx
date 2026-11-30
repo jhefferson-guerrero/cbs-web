@@ -23,8 +23,8 @@ const photos = [
   },
 ]
 
-// Segundos que se queda cada foto antes de pasar a la otra (cuenta desde que la foto está a la vista).
-const PHOTO_HOLD_MS = 6000
+// Milisegundos que se queda cada foto antes de pasar a la otra (cuenta desde que la foto está a la vista).
+const PHOTO_HOLD_MS = 10000
 
 const timeline = [
   { year: '2009', label: 'Fundación de CBS en Brasil', current: false },
