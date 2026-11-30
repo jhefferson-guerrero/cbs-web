@@ -6,8 +6,10 @@ import logoCbs from '@/assets/images/logo-cbs.webp'
 import { navLinks, sectionHref } from '@/lib/nav-links'
 import { CONTACT_EMAIL } from '@/lib/contact'
 
+// Año del © del pie: se calcula al cargar la página, no en cada render.
+const year = new Date().getFullYear()
+
 export function Footer() {
-  const year = new Date().getFullYear()
   const { pathname } = useLocation()
   const reduceMotion = useReducedMotion()
   const [hoveredHref, setHoveredHref] = useState<string | null>(null)
