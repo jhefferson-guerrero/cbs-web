@@ -118,6 +118,11 @@ export function Nosotros() {
   const photoInView = useInView(photoRef, { amount: 0.4 })
   const photoEls = useRef<(HTMLImageElement | null)[]>([])
   const [photoIndex, setPhotoIndex] = useState(0)
+  // Solo la primera foto se monta al cargar la página. Las demás (~230 KB cada una) se piden cuando la primera ya está a la
+  // vista: hasta entonces competirían con el hero, sobre todo en móvil, donde esta sección queda cerca de la pantalla
+  // inicial y el navegador adelanta las imágenes "lazy". Ya montada, la segunda baja durante los 10 s que espera el cambio.
+  const photoSeen = useInView(photoRef, { once: true, amount: 0.4 })
+  const loadOthers = photoSeen && !reduceMotion
   useEffect(() => {
     if (!photoInView || reduceMotion) return
     const id = window.setInterval(() => {
@@ -204,7 +209,8 @@ export function Nosotros() {
               transition={{ duration: 1.1, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
               className="absolute inset-0"
             >
-              {photos.map((photo, i) => (
+              {photos.map((photo, i) =>
+                i > 0 && !loadOthers ? null : (
                 <picture key={photo.webp} className="contents">
                   <source srcSet={photo.avif} type="image/avif" />
                   <img
@@ -225,7 +231,8 @@ export function Nosotros() {
                     )}
                   />
                 </picture>
-              ))}
+                ),
+              )}
             </motion.div>
           </div>
           <motion.span
