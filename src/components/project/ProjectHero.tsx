@@ -16,12 +16,11 @@ export function ProjectHero({ project, ready }: { project: Project; ready: boole
   const [behindPreloader] = useState(() => !ready)
   const wait = behindPreloader ? 0.45 : 0
 
-  // Sube desde abajo con un leve desenfoque que se aclara: más recorrido y más lento que antes.
+  // Sube desde abajo mientras aparece. Sin desenfoque (filter: blur): la primera vez que el navegador dibuja un desenfoque
+  // la GPU compila varios shaders y el hero se congelaba (en el primer proyecto abierto), como ya se evitó en el hero de la Home.
   const rise = (delay: number, distance = 32) => ({
-    initial: reduceMotion ? (false as const) : { opacity: 0, y: distance, filter: 'blur(6px)' },
-    animate: play
-      ? { opacity: 1, y: 0, filter: 'blur(0px)' }
-      : { opacity: 0, y: distance, filter: 'blur(6px)' },
+    initial: reduceMotion ? (false as const) : { opacity: 0, y: distance },
+    animate: play ? { opacity: 1, y: 0 } : { opacity: 0, y: distance },
     transition: { duration: 0.6, delay: delay + wait, ease: EASE },
   })
 

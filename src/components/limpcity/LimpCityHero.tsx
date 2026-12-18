@@ -17,9 +17,10 @@ import logoLimpCity from '@/assets/images/grupo/limp-city.webp'
 export function LimpCityHero() {
   const reduceMotion = useReducedMotion()
 
+  // Sin desenfoque (filter: blur): la primera vez que se dibuja, la GPU compila shaders y la página se congela un instante.
   const rise = (delay: number) => ({
-    initial: reduceMotion ? false : { opacity: 0, y: 22, filter: 'blur(4px)' },
-    animate: { opacity: 1, y: 0, filter: 'blur(0px)' },
+    initial: reduceMotion ? false : { opacity: 0, y: 22 },
+    animate: { opacity: 1, y: 0 },
     transition: { duration: 0.85, delay, ease: [0.16, 1, 0.3, 1] as const },
   })
 
